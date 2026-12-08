@@ -1,0 +1,45 @@
+// Service worker: guarda os arquivos do app para funcionar offline.
+const VERSAO = 'faltometro-v1';
+const ARQUIVOS = [
+  './',
+  'index.html',
+  'manifest.webmanifest',
+  'css/app.css',
+  'js/app.js',
+  'js/rules.js',
+  'js/store.js',
+  'js/avatars.js',
+  'js/ui.js',
+  'icons/icon.svg',
+  'icons/icon-192.png',
+  'icons/icon-512.png',
+];
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(VERSAO).then((c) => c.addAll(ARQUIVOS)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', (e) => {
+  e.waitUntil(
+    caches.keys().then((chaves) => Promise.all(chaves.filter((k) => k !== VERSAO).map((k) => caches.delete(k)))).then(() => self.clients.claim()),
+  );
+});
+
+// Arquivos do app: cache primeiro. Fontes do Google: rede, com cópia em cache.
+self.addEventListener('fetch', (e) => {
+  if (e.request.method !== 'GET') return;
+  e.respondWith(
+    caches.match(e.request, { ignoreSearch: true }).then(
+      (salvo) =>
+        salvo ||
+        fetch(e.request).then((resp) => {
+          const url = new URL(e.request.url);
+          if (resp.ok && (url.origin === location.origin || url.hostname.endsWith('gstatic.com') || url.hostname.endsWith('googleapis.com'))) {
+            const copia = resp.clone();
+            caches.open(VERSAO).then((c) => c.put(e.request, copia));
+          }
+          return resp;
+        }).catch(() => (e.request.mode === 'navigate' ? caches.match('index.html') : undefined)),
+    ),
+  );
+});
