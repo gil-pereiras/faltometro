@@ -14,9 +14,25 @@
 //     }
 //   }
 // }
-// Disciplina: { id, nome, creditos, dia, turno, cor, faltas: [{ id, data, criadoEm }] }
+// Disciplina: { id, nome, creditos, horarios: [{ dia, turno }], dia, turno, cor, faltas: [{ id, data, justificativa?, criadoEm }] }
+// (dia e turno repetem o primeiro horário, para backups de versões anteriores continuarem legíveis)
 
 const CHAVE = 'faltometro:v1';
+
+// Se o navegador bloquear o localStorage (modo privado, página embutida), usa memória.
+const memoria = {};
+export let persistente = true;
+const armazenamento = (() => {
+  try {
+    const t = '__faltometro_teste__';
+    localStorage.setItem(t, '1');
+    localStorage.removeItem(t);
+    return localStorage;
+  } catch {
+    persistente = false;
+    return { getItem: (k) => (k in memoria ? memoria[k] : null), setItem: (k, v) => (memoria[k] = String(v)) };
+  }
+})();
 
 function vazio() {
   return { versao: 1, sessao: null, usuarios: {} };
@@ -24,7 +40,7 @@ function vazio() {
 
 function carregar() {
   try {
-    const bruto = localStorage.getItem(CHAVE);
+    const bruto = armazenamento.getItem(CHAVE);
     if (!bruto) return vazio();
     const db = JSON.parse(bruto);
     if (!db || typeof db !== 'object' || !db.usuarios) return vazio();
@@ -38,7 +54,7 @@ let db = carregar();
 
 function salvar() {
   try {
-    localStorage.setItem(CHAVE, JSON.stringify(db));
+    armazenamento.setItem(CHAVE, JSON.stringify(db));
   } catch (e) {
     throw new Error('Não foi possível salvar: o armazenamento do aparelho está cheio.');
   }
@@ -152,13 +168,15 @@ export function novoSemestre(ano, periodo) {
 // ---------- Disciplinas ----------
 
 export function salvarDisciplina(dados) {
+  const horarios = dados.horarios.map((h) => ({ dia: h.dia, turno: h.turno }));
+  const campos = { nome: dados.nome, creditos: dados.creditos, horarios, dia: horarios[0].dia, turno: horarios[0].turno, cor: dados.cor };
   return atualizar((u) => {
     const s = semestreAtual(u);
     if (dados.id) {
       const d = s.disciplinas.find((x) => x.id === dados.id);
-      if (d) Object.assign(d, { nome: dados.nome, creditos: dados.creditos, dia: dados.dia, turno: dados.turno, cor: dados.cor });
+      if (d) Object.assign(d, campos);
     } else {
-      s.disciplinas.push({ id: novoId(), nome: dados.nome, creditos: dados.creditos, dia: dados.dia, turno: dados.turno, cor: dados.cor, faltas: [] });
+      s.disciplinas.push({ id: novoId(), ...campos, faltas: [] });
     }
   });
 }
@@ -170,6 +188,16 @@ export function excluirDisciplina(id) {
   });
 }
 
+export function moverDisciplina(id, delta) {
+  return atualizar((u) => {
+    const lista = semestreAtual(u).disciplinas;
+    const i = lista.findIndex((d) => d.id === id);
+    const j = i + delta;
+    if (i === -1 || j < 0 || j >= lista.length) return;
+    [lista[i], lista[j]] = [lista[j], lista[i]];
+  });
+}
+
 export function disciplina(id) {
   const s = semestreAtual();
   return s ? s.disciplinas.find((d) => d.id === id) || null : null;
@@ -177,13 +205,15 @@ export function disciplina(id) {
 
 // ---------- Faltas ----------
 
-export function registrarFalta(disciplinaId, data) {
+export function registrarFalta(disciplinaId, data, justificativa = '') {
   let falta;
   atualizar((u) => {
     const d = semestreAtual(u).disciplinas.find((x) => x.id === disciplinaId);
     if (!d) throw new Error('Disciplina não encontrada.');
     if (d.faltas.some((f) => f.data === data)) throw new Error('Já existe uma falta registrada nesta data.');
     falta = { id: novoId(), data, criadoEm: new Date().toISOString() };
+    const j = String(justificativa || '').trim().slice(0, 300);
+    if (j) falta.justificativa = j;
     d.faltas.push(falta);
     d.faltas.sort((a, b) => a.data.localeCompare(b.data));
   });

@@ -1,7 +1,7 @@
-import * as R from './rules.js';
-import * as S from './store.js';
-import { ROSTOS, rostoSVG, avatarHTML, prepararFoto } from './avatars.js';
-import { esc, icone, toast, abrirSheet, confirmar, baixarArquivo } from './ui.js';
+import * as R from './rules.js?v=9';
+import * as S from './store.js?v=9';
+import { ROSTOS, rostoSVG, avatarHTML, prepararFoto } from './avatars.js?v=9';
+import { esc, icone, toast, abrirSheet, confirmar, baixarArquivo } from './ui.js?v=9';
 
 const app = document.getElementById('app');
 
@@ -28,6 +28,10 @@ const ROTAS = {
   '/perfil/avatar': () => telaAvatar('editar'),
 };
 const ETAPAS = ['perfil', 'avatar', 'disciplinas'];
+const CURSO_PADRAO = 'Engenharia Ambiental';
+// Número da versão, mostrado na tela de login. Ao mudar, troque também o ?v= em index.html, nos imports acima e em sw.js.
+const VERSAO_APP = 9;
+let reordenando = false; // modo "Reordenar" da lista de disciplinas
 
 export function ir(caminho) {
   if (location.hash === '#' + caminho) render();
@@ -57,8 +61,13 @@ function render() {
   const pedida = rotaAtual();
   const rota = resolverRota(pedida);
   if (rota !== pedida) {
-    history.replaceState(null, '', '#' + rota);
+    try {
+      history.replaceState(null, '', '#' + rota);
+    } catch {
+      location.replace('#' + rota);
+    }
   }
+  if (!rota.endsWith('/disciplinas')) reordenando = false;
   const tela = ROTAS[rota]();
   app.innerHTML = tela.html;
   document.title = tela.titulo ? `${tela.titulo} · Faltômetro` : 'Faltômetro';
@@ -162,7 +171,7 @@ function telaLogin(modo) {
           </div>
           <span class="erro" id="senha2-erro"></span>
         </div>` : ''}
-        <div class="dica">${icone.info()}<span>Dica: use os <b>6 últimos números da sua matrícula</b> como senha.</span></div>
+        <div class="dica">${icone.info()}<span>Use os <b>6 últimos números da sua matrícula</b> como senha.</span></div>
         <span class="erro" id="form-erro" role="alert"></span>
         <button class="btn" type="submit">${criar ? 'Criar conta' : 'Entrar'}</button>
       </form>
@@ -170,7 +179,7 @@ function telaLogin(modo) {
       <div class="acoes-fim" style="margin-top:-12px">
         ${!criar ? '<button type="button" class="link" data-esqueci>Esqueci minha senha</button>' : ''}
       </div>
-      <p class="rodape">Ferramenta criada por estudantes da Universidade Federal do Tocantins.<br>Seus dados ficam salvos somente neste aparelho.</p>
+      <p class="rodape">Ferramenta criada por estudantes da Universidade Federal do Tocantins · versão ${VERSAO_APP}.<br>${S.persistente ? 'Seus dados ficam salvos somente neste aparelho.' : '<b>Modo de teste:</b> este navegador não permite salvar, os dados somem ao recarregar.'}</p>
     </section>`,
     montar(root) {
       const form = root.querySelector('form');
@@ -270,6 +279,7 @@ function telaPerfilForm(modo) {
   const anos = R.opcoesAnoSemestre();
   if (!anos.includes(ano)) anos.push(ano);
   const campi = [...R.CAMPI, 'Outro'];
+  const campusAtual = p.campus || 'Palmas';
 
   return {
     titulo: 'Perfil acadêmico',
@@ -287,23 +297,25 @@ function telaPerfilForm(modo) {
           <span class="erro" id="nome-erro"></span>
         </div>
         <div class="campo">
-          <label for="curso">Curso</label>
-          <input class="input" id="curso" name="curso" value="${esc(p.curso || '')}" placeholder="Ex.: Ciência da Computação" required>
+          <label for="campus">Câmpus</label>
+          <select class="input" id="campus" name="campus">${opcoesSelect(campi, campusAtual)}</select>
+        </div>
+        <div class="campo">
+          <label for="curso-sel">Curso</label>
+          <select class="input" id="curso-sel" aria-describedby="curso-ajuda curso-erro"></select>
+          <input class="input" id="curso" name="curso" value="${esc(p.curso || '')}" placeholder="Digite o nome do seu curso" aria-label="Nome do curso" hidden>
+          <span class="ajuda" id="curso-ajuda"></span>
           <span class="erro" id="curso-erro"></span>
         </div>
         <div class="grid2">
           <div class="campo">
-            <label for="periodo">Semestre</label>
+            <label for="periodo">Período</label>
             <select class="input" id="periodo" name="periodo">${periodos.map((x) => `<option value="${x}" ${x === (p.periodo || '1º') ? 'selected' : ''}>${x} período</option>`).join('')}</select>
           </div>
           <div class="campo">
-            <label for="ano">Ano/semestre</label>
+            <label for="ano">Semestre atual</label>
             <select class="input" id="ano" name="ano">${opcoesSelect(anos, ano)}</select>
           </div>
-        </div>
-        <div class="campo">
-          <label for="campus">Câmpus</label>
-          <select class="input" id="campus" name="campus">${opcoesSelect(campi, p.campus || 'Palmas')}</select>
         </div>
         <fieldset>
           <legend>Turno das aulas</legend>
@@ -316,6 +328,41 @@ function telaPerfilForm(modo) {
     </section>`,
     montar(root) {
       const form = root.querySelector('form');
+      const sel = root.querySelector('#curso-sel');
+      const ajuda = root.querySelector('#curso-ajuda');
+      const OUTRO = '__outro__';
+      // Monta a lista de cursos do câmpus escolhido, mantendo o curso já escolhido quando ele existe lá.
+      const montarCursos = (preferido) => {
+        const campus = form.campus.value;
+        const lista = R.cursosDoCampus(campus);
+        let valor = '';
+        if (!lista.length || preferido === OUTRO) valor = OUTRO;
+        else if (lista.includes(preferido)) valor = preferido;
+        else if (!preferido && lista.includes(CURSO_PADRAO)) valor = CURSO_PADRAO;
+        sel.innerHTML =
+          `<option value="" disabled ${valor ? '' : 'selected'}>Selecione seu curso</option>` +
+          lista.map((c) => `<option ${c === valor ? 'selected' : ''}>${esc(c)}</option>`).join('') +
+          `<option value="${OUTRO}" ${valor === OUTRO ? 'selected' : ''}>Outro curso (digitar)</option>`;
+        ajuda.textContent = lista.length ? `Cursos de graduação do câmpus ${campus}, em ordem alfabética.` : 'Digite o nome do seu curso.';
+        if (valor === OUTRO && preferido !== OUTRO) form.curso.value = '';
+        sincronizar();
+      };
+      const sincronizar = () => {
+        const outro = sel.value === OUTRO;
+        form.curso.hidden = !outro;
+        if (!outro) form.curso.value = sel.value;
+      };
+      sel.addEventListener('change', () => {
+        if (sel.value === OUTRO) { form.curso.value = ''; sincronizar(); form.curso.focus(); } else sincronizar();
+      });
+      form.campus.addEventListener('change', () => montarCursos(sel.value));
+      const cursoSalvo = p.curso || '';
+      if (cursoSalvo && !R.cursosDoCampus(campusAtual).includes(cursoSalvo)) {
+        montarCursos(OUTRO);
+        form.curso.value = cursoSalvo;
+      } else {
+        montarCursos(cursoSalvo);
+      }
       form.addEventListener('submit', (e) => {
         e.preventDefault();
         const dados = {
@@ -328,9 +375,10 @@ function telaPerfilForm(modo) {
         let primeiro = null;
         for (const k of ['nome', 'curso']) {
           const msg = dados[k] ? '' : 'Preencha este campo.';
-          root.querySelector(`#${k}-erro`).textContent = msg;
-          form[k].setAttribute('aria-invalid', msg ? 'true' : 'false');
-          if (msg && !primeiro) primeiro = form[k];
+          root.querySelector(`#${k}-erro`).textContent = k === 'curso' && msg ? (sel.value === OUTRO ? 'Digite o nome do curso.' : 'Escolha seu curso.') : msg;
+          const campoErro = k === 'curso' && sel.value !== OUTRO ? sel : form[k];
+          campoErro.setAttribute('aria-invalid', msg ? 'true' : 'false');
+          if (msg && !primeiro) primeiro = campoErro;
         }
         if (primeiro) return primeiro.focus();
         S.salvarPerfil(dados, form.ano.value);
@@ -451,16 +499,19 @@ function telaDisciplinas(modo) {
     return livre === -1 ? lista.length % R.CORES.length : livre;
   })();
 
+  const ordenando = reordenando && lista.length > 1;
+  const acoes = (d, i) =>
+    ordenando
+      ? `<button type="button" class="icone-btn" data-mover="${d.id}" data-delta="-1" aria-label="Mover ${esc(d.nome)} para cima" ${i === 0 ? 'disabled' : ''}>${icone.cima()}</button><button type="button" class="icone-btn" data-mover="${d.id}" data-delta="1" aria-label="Mover ${esc(d.nome)} para baixo" ${i === lista.length - 1 ? 'disabled' : ''}>${icone.baixo()}</button>`
+      : `<button type="button" class="icone-btn" data-editar="${d.id}" aria-label="Editar ${esc(d.nome)}">${icone.editar()}</button><button type="button" class="icone-btn" data-excluir="${d.id}" aria-label="Excluir ${esc(d.nome)}">${icone.lixo()}</button>`;
   const linhas = lista
     .map(
-      (d) => `
-      <tr>
+      (d, i) => `
+      <tr class="${ordenando ? 'ordenando' : ''}" data-linha="${d.id}">
         <td><div class="nome"><span class="bolinha" style="background:${R.cor(d.cor).hex}"></span>${esc(d.nome)}</div></td>
         <td style="text-align:center;font-weight:600">${d.creditos}</td>
-        <td style="color:#4A5568;line-height:1.3">${R.dia(d.dia).curto}<br>${esc(d.turno)}</td>
-        <td style="white-space:nowrap;text-align:right;padding:2px">
-          <button type="button" class="icone-btn" data-editar="${d.id}" aria-label="Editar ${esc(d.nome)}">${icone.editar()}</button><button type="button" class="icone-btn" data-excluir="${d.id}" aria-label="Excluir ${esc(d.nome)}">${icone.lixo()}</button>
-        </td>
+        <td style="color:#4A5568;line-height:1.3">${esc(R.textoHorarios(R.horariosDe(d))).replace(' · ', '<br>')}</td>
+        <td style="white-space:nowrap;text-align:right;padding:2px">${acoes(d, i)}</td>
       </tr>`,
     )
     .join('');
@@ -484,38 +535,46 @@ function telaDisciplinas(modo) {
         </div>
         <fieldset>
           <legend>Créditos</legend>
-          <div class="opcoes c3">
+          <div class="opcoes c3 cred">
             ${R.CREDITOS.map((c) => `<label class="opcao"><input type="radio" name="creditos" value="${c}" ${c === 4 ? 'checked' : ''}><span>${c} <small>· ${c * R.HORAS_POR_CREDITO}h</small></span></label>`).join('')}
+            <label class="opcao cred-mais" title="Outro número de créditos"><input type="radio" name="creditos" value="outro" aria-label="Outro número de créditos" data-cred-mais><span data-cred-mais-txt>${icone.mais('#4A5568', 18)}</span></label>
+          </div>
+          <div class="campo cred-outro" data-cred-outro hidden>
+            <label for="d-cred">Quantos créditos?</label>
+            <input class="input" id="d-cred" type="number" inputmode="numeric" min="${R.CREDITOS_MIN}" max="${R.CREDITOS_MAX}" step="1" value="6" aria-describedby="d-cred-erro">
+            <span class="erro" id="d-cred-erro"></span>
           </div>
           <p class="ajuda" data-info-creditos style="margin:6px 0 0"></p>
         </fieldset>
         <fieldset>
-          <legend>Dia da aula</legend>
+          <legend>Dias da aula <span class="opcional">(um ou mais)</span></legend>
           <div class="opcoes c6">
-            ${R.DIAS.map((d, i) => `<label class="opcao"><input type="radio" name="dia" value="${d.id}" aria-label="${d.longo}" ${i === 0 ? 'checked' : ''}><span style="font-size:13.5px">${d.curto}</span></label>`).join('')}
+            ${R.DIAS.map((d, i) => `<label class="opcao"><input type="checkbox" name="dias" value="${d.id}" aria-label="${d.longo}" ${i === 0 ? 'checked' : ''}><span style="font-size:13.5px">${d.curto}</span></label>`).join('')}
+          </div>
+          <span class="erro" id="d-dias-erro" role="alert"></span>
+        </fieldset>
+        <div class="turnos-dia" data-turnos></div>
+        <fieldset>
+          <legend>Cor</legend>
+          <div class="cores">
+            ${R.CORES.map((c, i) => `<label class="cor-op" style="--c:${c.hex}"><input type="radio" name="cor" value="${i}" aria-label="${c.nome}" ${i === proximaCor ? 'checked' : ''}><span style="background:${c.hex}"></span></label>`).join('')}
+            <label class="cor-op cor-mais" title="Outra cor" data-cor-mais>
+              <input type="radio" name="cor" value="" aria-label="Outra cor" data-cor-radio>
+              <span aria-hidden="true">${icone.mais('#4A5568', 14)}</span>
+            </label>
+            <input type="color" class="sr-only" tabindex="-1" aria-hidden="true" data-cor-picker value="#0F766E">
           </div>
         </fieldset>
-        <div style="display:flex;flex-wrap:wrap;gap:12px">
-          <div class="campo" style="flex:1 1 110px">
-            <label for="d-turno">Turno</label>
-            <select class="input" id="d-turno" name="turno" style="padding:0 6px">${opcoesSelect(R.TURNOS, turnoPadrao)}</select>
-          </div>
-          <fieldset style="flex:0 0 auto">
-            <legend>Cor</legend>
-            <div class="cores">
-              ${R.CORES.map((c, i) => `<label class="cor-op" style="--c:${c.hex}"><input type="radio" name="cor" value="${i}" aria-label="${c.nome}" ${i === proximaCor ? 'checked' : ''}><span style="background:${c.hex}"></span></label>`).join('')}
-            </div>
-          </fieldset>
-        </div>
         <button type="submit" class="btn escuro" data-enviar>${icone.mais()}Adicionar disciplina</button>
         <button type="button" class="link" data-cancelar hidden style="align-self:center;margin-top:-6px">Cancelar edição</button>
       </form>
 
       <div class="secao" style="gap:8px">
         <div class="tabela-cab"><h2 style="font-size:15px">Cadastradas</h2><span>${lista.length} ${lista.length === 1 ? 'disciplina' : 'disciplinas'} · ${totalCred} créditos</span></div>
+        ${lista.length > 1 ? `<div class="ordem-barra">${ordenando ? '<span>Use as setas para mudar a ordem. Ela vale também para a tela inicial.</span>' : ''}<button type="button" class="btn claro ordem-btn" data-reordenar aria-pressed="${ordenando}">${ordenando ? 'Concluir ordem' : 'Reordenar'}</button></div>` : ''}
         ${lista.length
           ? `<table class="tabela">
-              <thead><tr><th scope="col">Disciplina</th><th scope="col" style="text-align:center">CR</th><th scope="col">Dia · Turno</th><th scope="col"><span class="sr-only">Ações</span></th></tr></thead>
+              <thead><tr><th scope="col">Disciplina</th><th scope="col" style="text-align:center">CR</th><th scope="col">Dias · Turno</th><th scope="col"><span class="sr-only">Ações</span></th></tr></thead>
               <tbody>${linhas}</tbody>
             </table>`
           : '<p class="vazio">Nenhuma disciplina ainda. Preencha o formulário acima e toque em <b>Adicionar disciplina</b>.</p>'}
@@ -534,17 +593,95 @@ function telaDisciplinas(modo) {
       const btnEnviar = root.querySelector('[data-enviar]');
       const btnCancelar = root.querySelector('[data-cancelar]');
 
+      // Créditos: atalhos 2, 3 e 4, ou "+" para digitar outro valor.
+      const credOutro = root.querySelector('[data-cred-outro]');
+      const credInput = root.querySelector('#d-cred');
+      const credErro = root.querySelector('#d-cred-erro');
+      const credMaisTxt = root.querySelector('[data-cred-mais-txt]');
+      const credValido = (n) => Number.isInteger(n) && n >= R.CREDITOS_MIN && n <= R.CREDITOS_MAX;
+      const creditosEscolhidos = () => (form.creditos.value === 'outro' ? Number(credInput.value) : Number(form.creditos.value));
       const atualizarInfo = () => {
-        const c = R.cargaDaDisciplina(Number(form.creditos.value));
-        info.textContent = `${c.encontrosTotais} encontros · pode faltar até ${c.limiteEncontros} encontros (${c.limiteAulas} aulas)`;
+        const outro = form.creditos.value === 'outro';
+        credOutro.hidden = !outro;
+        const n = creditosEscolhidos();
+        credMaisTxt.innerHTML = outro && credValido(n) ? `${n} <small>· ${n * R.HORAS_POR_CREDITO}h</small>` : icone.mais('#4A5568', 18);
+        credMaisTxt.parentElement.classList.toggle('com-valor', outro && credValido(n));
+        credMaisTxt.closest('.cred').classList.toggle('com-valor', outro && credValido(n));
+        if (!credValido(n)) return (info.textContent = `Use um número inteiro de ${R.CREDITOS_MIN} a ${R.CREDITOS_MAX}.`);
+        credErro.textContent = '';
+        credInput.removeAttribute('aria-invalid');
+        const c = R.cargaDaDisciplina(n, Math.max(1, diasMarcados().length));
+        const exato = (c.limiteEncontros / c.encontrosPorFalta).toLocaleString('pt-BR', { maximumFractionDigits: 2 });
+        info.textContent = `${c.horas}h no semestre · limite de 25% = ${exato} faltas · pode faltar ${c.limiteFaltas}, a ${c.limiteFaltas + 1}ª reprova`;
       };
-      form.addEventListener('change', (e) => e.target.name === 'creditos' && atualizarInfo());
+
+      // Dias da aula: um ou mais, cada um com seu turno.
+      const turnosBox = root.querySelector('[data-turnos]');
+      const diasErro = root.querySelector('#d-dias-erro');
+      let turnoPorDia = {};
+      const diasMarcados = () => [...form.querySelectorAll('input[name="dias"]:checked')].map((x) => x.value);
+      const desenharTurnos = () => {
+        const dias = diasMarcados();
+        turnosBox.classList.toggle('varios', dias.length > 1);
+        turnosBox.innerHTML = dias
+          .map((id) => {
+            const rotulo = dias.length > 1 ? `Turno · ${R.dia(id).longo}` : 'Turno';
+            return `<div class="campo"><label for="t-${id}">${rotulo}</label><select class="input" id="t-${id}" data-turno-dia="${id}" style="padding:0 6px">${opcoesSelect(R.TURNOS, turnoPorDia[id] || turnoPadrao)}</select></div>`;
+          })
+          .join('');
+        turnosBox.querySelectorAll('[data-turno-dia]').forEach((sel) => sel.addEventListener('change', () => (turnoPorDia[sel.dataset.turnoDia] = sel.value)));
+      };
+      form.addEventListener('change', (e) => {
+        if (e.target.name === 'dias') {
+          if (diasMarcados().length) diasErro.textContent = '';
+          desenharTurnos();
+          atualizarInfo();
+        }
+        if (e.target.name !== 'creditos') return;
+        atualizarInfo();
+        if (form.creditos.value === 'outro') credInput.focus();
+      });
+      desenharTurnos();
+      credInput.addEventListener('input', atualizarInfo);
       atualizarInfo();
+
+      // "+" depois das 6 cores: abre o seletor e usa uma cor personalizada.
+      const corMais = root.querySelector('[data-cor-mais]');
+      const corRadio = root.querySelector('[data-cor-radio]');
+      const corPicker = root.querySelector('[data-cor-picker]');
+      const pintarCorMais = () => {
+        const hex = corRadio.value;
+        corMais.classList.toggle('escolhida', !!hex);
+        corMais.style.setProperty('--c', hex || '#9AA6B8');
+        corMais.querySelector('span').style.background = hex || '';
+        corMais.querySelector('span').innerHTML = hex ? '' : icone.mais('#4A5568', 14);
+        corRadio.setAttribute('aria-label', hex ? `Outra cor (${hex})` : 'Outra cor');
+      };
+      const definirCorPersonalizada = (hex) => {
+        corRadio.value = hex;
+        corRadio.checked = true;
+        pintarCorMais();
+      };
+      corRadio.addEventListener('click', (e) => {
+        e.preventDefault();
+        if (corRadio.value) corPicker.value = corRadio.value;
+        try {
+          corPicker.showPicker ? corPicker.showPicker() : corPicker.click();
+        } catch {
+          corPicker.click();
+        }
+      });
+      corPicker.addEventListener('input', () => definirCorPersonalizada(corPicker.value.toUpperCase()));
+      corPicker.addEventListener('change', () => definirCorPersonalizada(corPicker.value.toUpperCase()));
 
       const limparForm = () => {
         form.reset();
         form.id.value = '';
-        form.turno.value = turnoPadrao;
+        turnoPorDia = {};
+        diasErro.textContent = '';
+        desenharTurnos();
+        corRadio.value = '';
+        pintarCorMais();
         form.querySelector(`input[name="cor"][value="${proximaCor}"]`).checked = true;
         btnEnviar.innerHTML = `${icone.mais()}Adicionar disciplina`;
         btnCancelar.hidden = true;
@@ -559,14 +696,24 @@ function telaDisciplinas(modo) {
         erroNome.textContent = !nome ? 'Informe o nome da disciplina.' : duplicada ? 'Você já cadastrou uma disciplina com este nome.' : '';
         form.nome.setAttribute('aria-invalid', erroNome.textContent ? 'true' : 'false');
         if (erroNome.textContent) return form.nome.focus();
+        const creditos = creditosEscolhidos();
+        if (!credValido(creditos)) {
+          credErro.textContent = `Informe de ${R.CREDITOS_MIN} a ${R.CREDITOS_MAX} créditos.`;
+          credInput.setAttribute('aria-invalid', 'true');
+          return credInput.focus();
+        }
+        const dias = diasMarcados();
+        if (!dias.length) {
+          diasErro.textContent = 'Escolha pelo menos um dia da aula.';
+          return form.querySelector('input[name="dias"]').focus();
+        }
         const editando = !!form.id.value;
         S.salvarDisciplina({
           id: form.id.value || null,
           nome,
-          creditos: Number(form.creditos.value),
-          dia: form.dia.value,
-          turno: form.turno.value,
-          cor: Number(form.cor.value),
+          creditos,
+          horarios: dias.map((id) => ({ dia: id, turno: turnoPorDia[id] || turnoPadrao })),
+          cor: R.COR_HEX.test(form.cor.value) ? form.cor.value : Number(form.cor.value),
         });
         toast(editando ? 'Disciplina atualizada.' : `${nome} adicionada.`);
         render();
@@ -580,10 +727,22 @@ function telaDisciplinas(modo) {
           const d = S.disciplina(b.dataset.editar);
           form.id.value = d.id;
           form.nome.value = d.nome;
-          form.querySelector(`input[name="creditos"][value="${d.creditos}"]`).checked = true;
-          form.querySelector(`input[name="dia"][value="${d.dia}"]`).checked = true;
-          form.turno.value = d.turno;
-          form.querySelector(`input[name="cor"][value="${d.cor}"]`).checked = true;
+          if (R.CREDITOS.includes(d.creditos)) form.querySelector(`input[name="creditos"][value="${d.creditos}"]`).checked = true;
+          else {
+            form.querySelector('[data-cred-mais]').checked = true;
+            credInput.value = d.creditos;
+          }
+          const hs = R.horariosDe(d);
+          turnoPorDia = Object.fromEntries(hs.map((h) => [h.dia, h.turno]));
+          form.querySelectorAll('input[name="dias"]').forEach((x) => (x.checked = hs.some((h) => h.dia === x.value)));
+          diasErro.textContent = '';
+          desenharTurnos();
+          if (typeof d.cor === 'string') definirCorPersonalizada(d.cor);
+          else {
+            corRadio.value = '';
+            pintarCorMais();
+            form.querySelector(`input[name="cor"][value="${d.cor}"]`).checked = true;
+          }
           btnEnviar.textContent = 'Salvar alterações';
           btnCancelar.hidden = false;
           atualizarInfo();
@@ -609,7 +768,26 @@ function telaDisciplinas(modo) {
         }),
       );
 
+      root.querySelector('[data-reordenar]')?.addEventListener('click', () => {
+        reordenando = !reordenando;
+        render();
+        app.querySelector('[data-reordenar]')?.focus();
+      });
+
+      root.querySelectorAll('[data-mover]').forEach((b) =>
+        b.addEventListener('click', () => {
+          const id = b.dataset.mover;
+          const delta = Number(b.dataset.delta);
+          S.moverDisciplina(id, delta);
+          render();
+          // mantém o foco na mesma seta da disciplina movida, para mover várias vezes seguidas
+          const alvo = app.querySelector(`[data-mover="${id}"][data-delta="${delta}"]`);
+          (alvo && !alvo.disabled ? alvo : app.querySelector(`[data-mover="${id}"]:not([disabled])`))?.focus();
+        }),
+      );
+
       root.querySelector('[data-concluir]')?.addEventListener('click', () => {
+        reordenando = false;
         if (!S.semestreAtual().disciplinas.length) {
           root.querySelector('[data-concluir-erro]').textContent = 'Cadastre pelo menos uma disciplina para continuar.';
           return;
@@ -629,25 +807,25 @@ function telaInicio() {
   const u = S.usuarioAtual();
   const sem = S.semestreAtual(u);
   const dados = sem.disciplinas.map((d) => ({ d, r: R.resumo(d) }));
-  const totalAulas = dados.reduce((s, x) => s + x.r.aulas, 0);
+  const totalAulas = dados.reduce((s, x) => s + x.r.faltas, 0);
   const emRisco = dados.filter((x) => x.r.nivel >= 2).length;
 
   const linhas = dados
     .map(({ d, r }) => {
       const c = R.cor(d.cor).hex;
+      const t = R.textoSobre(c);
       return `
       <tr style="background:${c}14">
         <td>
           <div class="disc-nome"><span class="bolinha" style="background:${c}"></span>${esc(d.nome)}</div>
-          <div class="disc-info">${d.creditos} créditos · ${R.dia(d.dia).curto} · ${esc(d.turno)}</div>
+          <div class="disc-info">${d.creditos} créditos · ${esc(R.textoHorarios(R.horariosDe(d)))}</div>
           <div class="disc-acoes">
-            <button type="button" class="btn-falta" style="background:${c}" data-falta="${d.id}" aria-label="Registrar falta em ${esc(d.nome)}">${icone.mais('#fff', 14)}Falta</button>
+            <button type="button" class="btn-falta" style="background:${c};color:${t}" data-falta="${d.id}" aria-label="Registrar falta em ${esc(d.nome)}">${icone.mais(t, 14)}Falta</button>
             <button type="button" class="icone-btn btn-hist" data-historico="${d.id}" aria-label="Histórico de faltas de ${esc(d.nome)}">${icone.relogio()}</button>
           </div>
         </td>
         <td>
-          <div class="contagem"><b>${r.encontros}</b><span>/ ${r.limiteEncontros} encontros</span></div>
-          <div class="aulas">${r.aulas} de ${r.limiteAulas} aulas</div>
+          <div class="contagem"><b>${r.faltas}</b><span>/ ${r.limiteFaltas} faltas</span></div>
           <div class="barra" role="progressbar" aria-label="Faltas em ${esc(d.nome)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${r.barra}" aria-valuetext="${r.pct}% do limite de faltas"><i style="width:${r.barra}%;background:${c}"></i></div>
           <div class="status" style="color:${r.corStatus}">${r.pct}% · ${r.status}</div>
           ${r.nivel === 3 ? '<span class="reprovado-tag">REPROVADO POR FALTA</span>' : ''}
@@ -670,11 +848,11 @@ function telaInicio() {
 
       <div class="stats">
         <div class="stat"><b>${dados.length}</b><span>${dados.length === 1 ? 'disciplina' : 'disciplinas'}</span></div>
-        <div class="stat"><b>${totalAulas}</b><span>faltas</span></div>
+        <div class="stat"><b>${totalAulas}</b><span>${totalAulas === 1 ? 'falta' : 'faltas'}</span></div>
         <div class="stat ${emRisco ? 'risco' : ''}"><b>${emRisco}</b><span>em risco</span></div>
       </div>
 
-      <div class="tabela-cab"><h2>Semestre ${esc(sem.ano)}</h2><span style="font-size:12.5px">limite: ${R.LIMITE_AULAS} aulas por disciplina</span></div>
+      <div class="tabela-cab"><h2>Semestre ${esc(sem.ano)}</h2><span style="font-size:12.5px">limite: 25% da carga horária</span></div>
 
       ${dados.length
         ? `<table class="painel">
@@ -700,31 +878,36 @@ function sheetFalta(id) {
   if (!d) return;
   const c = R.cor(d.cor).hex;
   const antes = R.resumo(d);
-  const depois = R.situacao(d.creditos, d.faltas.length + 1);
+  const hs = R.horariosDe(d);
+  const depois = R.situacao(d.creditos, hs.length, d.faltas.length + 1);
   const aviso = R.avisoDepoisDaFalta(esc(d.nome), depois);
   const largAntes = Math.min(antes.pct, 100);
   const largNova = Math.max(0, Math.min(depois.pct, 100) - largAntes);
 
   abrirSheet(
     `<div class="sheet-titulo">
-       <span class="ico" style="background:${c}">${icone.x()}</span>
-       <div><h2 id="sf-t">Registrar falta</h2><p>${esc(d.nome)} · ${d.creditos} créditos · ${R.dia(d.dia).curto} · ${esc(d.turno)}</p></div>
+       <span class="ico" style="background:${c}">${icone.x(R.textoSobre(c))}</span>
+       <div><h2 id="sf-t">Registrar falta</h2><p>${esc(d.nome)} · ${d.creditos} créditos · ${esc(R.textoHorarios(hs))}</p></div>
      </div>
      <div class="campo">
        <label for="sf-data">Data da aula</label>
-       <input class="input" id="sf-data" type="date" max="${R.hojeISO()}" value="${R.ultimaAula(d.dia)}" required>
+       <input class="input" id="sf-data" type="date" max="${R.hojeISO()}" value="${R.ultimaAulaDe(hs)}" required>
        <span class="ajuda" data-data-txt></span>
        <span class="erro" data-erro role="alert"></span>
      </div>
+     <div class="campo">
+       <label for="sf-just">Justificativa <span class="opcional">(opcional)</span></label>
+       <textarea class="input area" id="sf-just" rows="2" maxlength="300" placeholder="Ex.: consulta médica, atestado"></textarea>
+     </div>
      <div class="resumo">
-       <div class="par"><span>Esta falta conta</span><b>1 aula = ${d.creditos} encontros</b></div>
-       <div class="par"><span>Depois de registrar</span><b>${depois.encontros} / ${depois.limiteEncontros} encontros</b></div>
+       <div class="par"><span>Esta falta conta</span><b>1 dia de aula</b></div>
+       <div class="par"><span>Depois de registrar</span><b>${depois.faltas} / ${depois.limiteFaltas} faltas</b></div>
        <div class="barra" aria-hidden="true"><i style="width:${largAntes}%;background:${c}"></i><i style="width:${largNova}%;background:${c};opacity:.45"></i></div>
        ${aviso ? `<div class="alerta ${depois.nivel === 1 ? 'amarelo' : ''}">${icone.alerta(depois.nivel === 1 ? '#B45309' : '#B91C1C')}<span>${aviso}</span></div>` : ''}
      </div>
      <div class="botoes">
        <button type="button" class="btn claro" data-fechar>Cancelar</button>
-       <button type="button" class="btn" style="background:${c}" data-ok>Confirmar falta</button>
+       <button type="button" class="btn" style="background:${c};color:${R.textoSobre(c)}" data-ok>Confirmar falta</button>
      </div>
      <button type="button" class="link" style="align-self:center" data-hist>Ver histórico de faltas (${d.faltas.length})</button>`,
     (dlg, fechar) => {
@@ -734,8 +917,10 @@ function sheetFalta(id) {
       const mostrar = () => {
         erro.textContent = '';
         if (!data.value) return (txt.textContent = '');
-        const outroDia = R.diaDaSemanaId(data.value) !== d.dia;
-        txt.textContent = R.formatarData(data.value) + (outroDia ? ` · atenção: a aula é na ${R.dia(d.dia).longo.toLowerCase()}` : '');
+        const outroDia = !hs.some((h) => h.dia === R.diaDaSemanaId(data.value));
+        const dias = hs.map((h) => R.dia(h.dia).longo.toLowerCase());
+        const quando = dias.length > 1 ? `as aulas são ${dias.slice(0, -1).join(', ')} e ${dias[dias.length - 1]}` : `a aula é na ${dias[0]}`;
+        txt.textContent = R.formatarData(data.value) + (outroDia ? ` · atenção: ${quando}` : '');
       };
       data.addEventListener('input', mostrar);
       mostrar();
@@ -743,7 +928,7 @@ function sheetFalta(id) {
         if (!data.value) return (erro.textContent = 'Escolha a data da aula.');
         if (data.value > R.hojeISO()) return (erro.textContent = 'Não dá para registrar falta em data futura.');
         try {
-          const falta = S.registrarFalta(d.id, data.value);
+          const falta = S.registrarFalta(d.id, data.value, dlg.querySelector('#sf-just').value);
           fechar();
           render();
           const r = R.resumo(S.disciplina(d.id));
@@ -776,13 +961,13 @@ function sheetHistorico(id) {
   const itens = d.faltas
     .slice()
     .reverse()
-    .map((f) => `<li><span>${R.formatarData(f.data)}</span><button type="button" class="icone-btn" data-remover="${f.id}" aria-label="Remover falta de ${R.formatarData(f.data)}">${icone.lixo()}</button></li>`)
+    .map((f) => `<li><div class="hist-txt"><span>${R.formatarData(f.data)}</span>${f.justificativa ? `<small>${esc(f.justificativa)}</small>` : ''}</div><button type="button" class="icone-btn" data-remover="${f.id}" aria-label="Remover falta de ${R.formatarData(f.data)}">${icone.lixo()}</button></li>`)
     .join('');
 
   abrirSheet(
     `<div class="sheet-titulo">
-       <span class="ico" style="background:${c}">${icone.relogio().replace('#0F1B2D', '#fff')}</span>
-       <div><h2 id="sh-t">Histórico de faltas</h2><p>${esc(d.nome)} · ${r.aulas} de ${r.limiteAulas} aulas · ${r.pct}% do limite</p></div>
+       <span class="ico" style="background:${c}">${icone.relogio(R.textoSobre(c))}</span>
+       <div><h2 id="sh-t">Histórico de faltas</h2><p>${esc(d.nome)} · ${r.faltas} de ${r.limiteFaltas} faltas · ${r.pct}% do limite</p></div>
      </div>
      ${d.faltas.length ? `<ul class="historico">${itens}</ul>` : '<p class="vazio" style="margin:0">Nenhuma falta registrada nesta disciplina. Continue assim!</p>'}
      <button type="button" class="btn claro" data-fechar>Fechar</button>`,
@@ -924,8 +1109,8 @@ function sheetNovoSemestre() {
      <p class="sub" style="margin:0">O semestre ${esc(atual.ano)} fica guardado no histórico, e você começa uma lista de disciplinas nova.</p>
      ${anos.length ? `
      <div class="grid2">
-       <div class="campo"><label for="ns-ano">Ano/semestre</label><select class="input" id="ns-ano">${opcoesSelect(anos, anos[0])}</select></div>
-       <div class="campo"><label for="ns-per">Semestre</label><select class="input" id="ns-per">${periodos.map((x) => `<option value="${x}" ${x === proxPeriodo ? 'selected' : ''}>${x} período</option>`).join('')}</select></div>
+       <div class="campo"><label for="ns-ano">Semestre atual</label><select class="input" id="ns-ano">${opcoesSelect(anos, anos[0])}</select></div>
+       <div class="campo"><label for="ns-per">Período</label><select class="input" id="ns-per">${periodos.map((x) => `<option value="${x}" ${x === proxPeriodo ? 'selected' : ''}>${x} período</option>`).join('')}</select></div>
      </div>
      <div class="botoes">
        <button type="button" class="btn claro" data-fechar>Cancelar</button>

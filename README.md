@@ -23,14 +23,22 @@ Ao publicar uma versão nova, altere `VERSAO` em `sw.js` para os celulares baixa
 
 ## Regras de negócio (`js/rules.js`)
 
-| Créditos | Carga | Encontros | Encontros por aula | Limite |
-|---|---|---|---|---|
-| 2 | 30h | 36 | 2 | 8 encontros (4 aulas) |
-| 3 | 45h | 54 | 3 | 12 encontros (4 aulas) |
-| 4 | 60h | 72 | 4 | 16 encontros (4 aulas) |
+- Cada crédito vale 15h, ou 18 encontros no semestre. O aluno pode faltar até 25% dos encontros.
+- Créditos: atalhos 2, 3 e 4, ou "+" para outro valor (1 a 12).
+- A disciplina tem um ou mais dias na semana, cada um com seu turno.
+- Regra fechada: a falta é registrada pelo dia (um dia de aula). Cada falta conta os créditos divididos pelos dias,
+  arredondado para cima: quando os dias têm pesos diferentes, todo dia conta como o mais pesado, para o aviso nunca chegar tarde.
 
-- "+ Falta" registra 1 aula inteira, com data (não aceita data futura nem duas faltas no mesmo dia).
-- Situação: até 49% tranquilo · 50–74% atenção · 75–99% risco · 100% limite atingido · acima de 4 aulas **reprovado por falta** (a falta é registrada mesmo assim).
+| Disciplina | Cada falta conta | Pode faltar até |
+|---|---|---|
+| 2, 3, 4 ou 6 créditos em 1 dia | todos os créditos | 4 dias |
+| 4 créditos em 2 dias (2 + 2) | 2 encontros | 9 dias |
+| 3 créditos em 2 dias (2 + 1) | 2 encontros | 6 dias |
+| 5 créditos em 2 dias (3 + 2) | 3 encontros | 7 dias |
+
+- "+ Falta" registra 1 dia de aula, com data (não aceita data futura nem duas faltas no mesmo dia) e justificativa opcional.
+- Situação: até 49% tranquilo · 50–74% atenção · 75% ou mais risco · no limite "a próxima reprova" · acima do limite **reprovado por falta** (a falta é registrada mesmo assim).
+- Estágio fica de fora: essas disciplinas são organizadas fora deste controle.
 - E-mail aceito: `usuario@uft.edu.br` ou `usuario@mail.uft.edu.br`. Senha: exatamente 6 caracteres (guardada como hash SHA-256 com salt).
 
 ## Navegação

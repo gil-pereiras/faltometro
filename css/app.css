@@ -78,6 +78,14 @@ select.input { padding: 0 10px; appearance: auto; }
 .opcoes { display: grid; gap: 8px; }
 .opcoes.c2 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .opcoes.c3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.opcoes.c3.cred { grid-template-columns: repeat(3, minmax(0, 1fr)) 52px; }
+.opcoes.cred .cred-mais.com-valor { grid-column: span 1; }
+.opcoes.cred .cred-mais span { border-style: dashed; border-color: #8C97A8; padding: 0 4px; }
+.opcoes.cred .cred-mais input:checked + span { border-style: solid; }
+.opcoes.c3.cred.com-valor { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.opcoes.c3.cred.com-valor span { padding: 0 2px; letter-spacing: -0.01em; }
+.opcoes.cred span { white-space: nowrap; }
+.cred-outro { margin-top: 8px; }
 .opcoes.c6 { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
 .opcao { position: relative; }
 .opcao input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
@@ -92,9 +100,9 @@ select.input { padding: 0 10px; appearance: auto; }
 
 /* Cores */
 .cores { height: 46px; display: flex; align-items: center; gap: 2px; }
-.cor-op { position: relative; width: 28px; height: 28px; flex: none; }
+.cor-op { position: relative; width: 26px; height: 26px; flex: none; }
 .cor-op input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
-.cor-op span { display: block; width: 24px; height: 24px; margin: 2px; border-radius: 50%; }
+.cor-op span { display: block; width: 22px; height: 22px; margin: 2px; border-radius: 50%; }
 .cor-op input:checked + span { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--c); }
 .cor-op input:focus-visible + span { outline: 3px solid #5B9BE0; outline-offset: 4px; }
 
@@ -215,6 +223,10 @@ dialog.sheet[open] { animation: subir .22s ease-out; }
 .historico { list-style: none; margin: 0; padding: 0; }
 .historico li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0 6px 2px; border-bottom: 1px solid #E6EAF0; font-size: 14px; }
 .historico li:last-child { border-bottom: 0; }
+.hist-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.hist-txt small { font-size: 13px; color: var(--muted, #4A5568); overflow-wrap: anywhere; }
+textarea.input.area { height: auto; min-height: 72px; padding: 12px 14px; line-height: 1.4; resize: none; font-family: inherit; }
+.opcional { font-weight: 400; color: var(--muted, #4A5568); }
 
 /* ---------- Toast ---------- */
 #toast { position: fixed; left: 50%; bottom: calc(96px + var(--safe-bottom)); transform: translate(-50%, 20px); z-index: 50; max-width: calc(100% - 32px); width: max-content; background: var(--ink); color: #fff; border-radius: 12px; padding: 0 6px 0 16px; min-height: 48px; display: flex; align-items: center; gap: 10px; font-size: 14px; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; }
@@ -225,3 +237,17 @@ dialog.sheet[open] { animation: subir .22s ease-out; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---------- Cor personalizada e reordenação ---------- */
+.cor-mais span { display: flex; align-items: center; justify-content: center; border: 1.5px dashed #8C97A8; background: #fff; }
+.cor-mais.escolhida span { border: 0; }
+.ordem-barra { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+.ordem-barra span { flex: 1 1 180px; font-size: 12.5px; color: var(--muted); line-height: 1.4; }
+.ordem-btn { width: auto; height: 40px; padding: 0 14px; font-size: 13.5px; border-radius: 10px; }
+.ordem-btn[aria-pressed="true"] { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-ink); }
+.tabela tr.ordenando td { background: #FAFBFD; }
+.icone-btn:disabled { opacity: .3; cursor: default; background: transparent; }
+[hidden] { display: none !important; }
+.turnos-dia { display: grid; gap: 10px 12px; }
+.turnos-dia.varios { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.turnos-dia:empty { display: none; }
