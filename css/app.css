@@ -1,3 +1,7 @@
+/* Fontes guardadas no próprio app (licença SIL Open Font License), para não depender de serviços externos. */
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 400 700; font-display: swap; src: url('../fonts/inter-latin.woff2') format('woff2'); }
+@font-face { font-family: 'Space Grotesk'; font-style: normal; font-weight: 600 700; font-display: swap; src: url('../fonts/space-grotesk-latin.woff2') format('woff2'); }
+
 :root {
   --bg: #F5F7FA;
   --ink: #0F1B2D;
@@ -265,3 +269,4 @@ textarea.input.area { height: auto; min-height: 72px; padding: 12px 14px; line-h
 .sobre .copy { font-size: 12px; color: var(--muted); text-align: center; }
 .botoes.um { grid-template-columns: 1fr; }
 .selo-beta { display: inline-block; vertical-align: middle; margin-left: 6px; padding: 3px 8px; border-radius: 999px; background: #E8F1FB; color: var(--primary); font: 700 12px/1 Inter, sans-serif; letter-spacing: .04em; text-transform: uppercase; }
+.rodape a { color: var(--primary); font-weight: 600; }

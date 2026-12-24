@@ -1,15 +1,18 @@
 // Service worker: guarda os arquivos do app para funcionar offline.
-const VERSAO = 'faltometro-v11';
+const VERSAO = 'faltometro-v12';
 const ARQUIVOS = [
   './',
   'index.html',
   'manifest.webmanifest',
-  'css/app.css?v=11',
-  'js/app.js?v=11',
-  'js/rules.js?v=11',
-  'js/store.js?v=11',
-  'js/avatars.js?v=11',
-  'js/ui.js?v=11',
+  'css/app.css?v=12',
+  'js/app.js?v=12',
+  'js/rules.js?v=12',
+  'js/store.js?v=12',
+  'js/avatars.js?v=12',
+  'js/ui.js?v=12',
+  'politica.html',
+  'fonts/inter-latin.woff2',
+  'fonts/space-grotesk-latin.woff2',
   'icons/icon.svg',
   'icons/icon-192.png',
   'icons/icon-512.png',
@@ -34,7 +37,7 @@ self.addEventListener('fetch', (e) => {
         salvo ||
         fetch(e.request).then((resp) => {
           const url = new URL(e.request.url);
-          if (resp.ok && (url.origin === location.origin || url.hostname.endsWith('gstatic.com') || url.hostname.endsWith('googleapis.com'))) {
+          if (resp.ok && url.origin === location.origin) {
             const copia = resp.clone();
             caches.open(VERSAO).then((c) => c.put(e.request, copia));
           }

@@ -28,6 +28,11 @@ A versão aparece no ícone "?" do app (`VERSAO_APP` e `DATA_VERSAO` em `js/app.
 Ao publicar uma versão nova, aumente também o número interno dos arquivos: o `?v=` em `index.html`,
 nos `import` de `js/app.js` e em `sw.js` (junto com `VERSAO`), para os celulares baixarem os arquivos atualizados.
 
+## Privacidade
+
+A política de privacidade fica em `politica.html` (link no ícone "?" e no rodapé do login).
+O app não faz nenhuma chamada externa: as fontes Inter e Space Grotesk estão em `fonts/` (licença SIL Open Font License 1.1).
+
 ## Suporte
 
 Gil Pereira · gilvan.pereira@uft.edu.br
