@@ -1,15 +1,16 @@
 // Service worker: guarda os arquivos do app para funcionar offline.
-const VERSAO = 'faltometro-v13';
+const VERSAO = 'faltometro-v14';
 const ARQUIVOS = [
   './',
   'index.html',
   'manifest.webmanifest',
-  'css/app.css?v=13',
-  'js/app.js?v=13',
-  'js/rules.js?v=13',
-  'js/store.js?v=13',
-  'js/avatars.js?v=13',
-  'js/ui.js?v=13',
+  'css/app.css?v=14',
+  'js/app.js?v=14',
+  'js/rules.js?v=14',
+  'js/store.js?v=14',
+  'js/avatars.js?v=14',
+  'js/ui.js?v=14',
+  'js/contador.js?v=14',
   'politica.html',
   'instalar.html',
   'icons/qr-instalar.svg',
@@ -30,9 +31,9 @@ self.addEventListener('activate', (e) => {
   );
 });
 
-// Arquivos do app: cache primeiro. Fontes do Google: rede, com cópia em cache.
+// Arquivos do app: cache primeiro. Endereços de fora (contador anônimo) seguem direto pela rede.
 self.addEventListener('fetch', (e) => {
-  if (e.request.method !== 'GET') return;
+  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(
     caches.match(e.request, { ignoreSearch: true }).then(
       (salvo) =>

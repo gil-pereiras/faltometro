@@ -7,7 +7,7 @@
   <meta name="description" content="Como o Faltômetro trata as suas informações: tudo fica somente no seu aparelho.">
   <meta name="theme-color" content="#0B5CAD">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/app.css?v=13">
+  <link rel="stylesheet" href="css/app.css?v=14">
   <style>
     .doc { max-width: 680px; margin: 0 auto; padding: 24px 24px 48px; display: flex; flex-direction: column; gap: 22px; }
     .doc-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -41,7 +41,7 @@
     </header>
 
     <div class="resumo-box">
-      <p><b>Resumo:</b> tudo o que você cadastra no Faltômetro fica <b>somente no seu aparelho</b>. O app não tem servidor, não envia seus dados pela internet, não mostra anúncios e não usa rastreamento. O desenvolvedor não recebe nem vê as suas informações.</p>
+      <p><b>Resumo:</b> tudo o que você cadastra no Faltômetro fica <b>somente no seu aparelho</b>. O app não tem servidor, não envia seus dados pela internet, não mostra anúncios e não usa cookies. Ele conta apenas, de forma anônima, quantas vezes é aberto e instalado. O desenvolvedor não recebe nem vê as suas informações.</p>
     </div>
 
     <section>
@@ -72,44 +72,56 @@
 
     <section>
       <h2>4. Uso da internet</h2>
-      <p>O app usa a internet apenas para baixar os próprios arquivos (telas, ícones e fontes) do endereço onde está hospedado, na primeira abertura e quando há atualização. Depois disso, ele funciona mesmo sem conexão.</p>
+      <p>O app usa a internet para baixar os próprios arquivos (telas, ícones e fontes) do endereço onde está hospedado, na primeira abertura e quando há atualização, e para a contagem anônima de acessos (seção 5). Depois de baixado, ele funciona mesmo sem conexão.</p>
       <p>Como acontece com qualquer site, o serviço de hospedagem pode registrar dados técnicos desse acesso, como o endereço IP e o tipo de navegador, conforme a política de privacidade do próprio serviço. Esses registros não contêm as informações que você cadastra no app.</p>
-      <p>O Faltômetro não usa cookies, ferramentas de estatística, anúncios ou serviços de terceiros.</p>
+      <p>O Faltômetro não usa cookies nem anúncios. O único serviço de terceiros é o contador anônimo descrito a seguir.</p>
     </section>
 
     <section>
-      <h2>5. Backup</h2>
+      <h2>5. Contagem anônima de acessos</h2>
+      <p>Para saber quantas pessoas usam o app, o Faltômetro registra alguns acontecimentos de forma anônima, pelo serviço <b>GoatCounter</b>, que não usa cookies:</p>
+      <ul>
+        <li>quando o app é aberto, indicando apenas se ele está instalado ou se foi aberto pelo navegador;</li>
+        <li>quando o app é instalado (somente no Android, que informa a instalação);</li>
+        <li>quando a página "Como instalar" é visitada.</li>
+      </ul>
+      <p><b>Nada do que você cadastra é enviado:</b> nem e-mail, nome, curso, disciplinas, faltas ou justificativas. O desenvolvedor vê apenas totais, como "120 aberturas nesta semana", sem saber quem abriu.</p>
+      <p>Como em qualquer acesso à internet, o serviço recebe o endereço IP e o tipo de navegador e sistema do aparelho. O tratamento desses dados técnicos segue a <a href="https://www.goatcounter.com/help/privacy" rel="noopener">política de privacidade do GoatCounter</a>. Quando o celular está sem internet, nada é enviado.</p>
+    </section>
+
+    <section>
+      <h2>6. Backup</h2>
       <p>Na tela Perfil, a opção <b>Exportar</b> gera um arquivo com os seus dados (sem a senha). Você decide onde guardar esse arquivo e com quem compartilhar. Qualquer pessoa que tiver o arquivo poderá ver o conteúdo, por isso guarde-o em local seguro.</p>
     </section>
 
     <section>
-      <h2>6. Contato com o suporte</h2>
+      <h2>7. Contato com o suporte</h2>
       <p>Se você enviar um e-mail ao suporte, o desenvolvedor receberá o seu endereço de e-mail e a sua mensagem. Eles serão usados somente para responder ao seu contato, não serão compartilhados e podem ser apagados a seu pedido.</p>
     </section>
 
     <section>
-      <h2>7. Seus direitos (LGPD)</h2>
+      <h2>8. Seus direitos (LGPD)</h2>
       <p>A Lei Geral de Proteção de Dados (Lei nº 13.709/2018) garante a você acesso, correção, portabilidade e eliminação dos seus dados. No Faltômetro, você exerce esses direitos diretamente no app:</p>
       <ul>
         <li><b>Acessar e corrigir:</b> Perfil › Editar perfil, e a tela Disciplinas.</li>
         <li><b>Levar seus dados:</b> Perfil › Exportar.</li>
         <li><b>Apagar:</b> Perfil › Excluir conta e dados. Desinstalar o app ou limpar os dados do navegador também apaga tudo.</li>
       </ul>
-      <p>Dúvidas sobre privacidade podem ser enviadas para <a href="mailto:gilvan.pereira@uft.edu.br">gilvan.pereira@uft.edu.br</a>.</p>
+      <p>A contagem de acessos é anônima e não pode ser ligada a você, por isso não há dados pessoais seus guardados por ela. Dúvidas sobre privacidade podem ser enviadas para <a href="mailto:gilvan.pereira@uft.edu.br">gilvan.pereira@uft.edu.br</a>.</p>
     </section>
 
     <section>
-      <h2>8. Segurança</h2>
+      <h2>9. Segurança</h2>
       <p>Como os dados ficam no aparelho, a proteção deles depende também do próprio aparelho. Use bloqueio de tela e não compartilhe o celular desbloqueado. A senha do Faltômetro impede o acesso à conta pelo app, mas não substitui a segurança do aparelho.</p>
     </section>
 
     <section>
-      <h2>9. Público</h2>
+      <h2>10. Público</h2>
       <p>O app é destinado a estudantes de graduação e não é direcionado a crianças.</p>
     </section>
 
     <section>
-      <h2>10. Mudanças nesta política</h2>
+      <h2>11. Mudanças nesta política</h2>
       <p>Se esta política mudar, a nova versão será publicada nesta página, com a data de atualização no topo. Mudanças importantes também serão avisadas no app.</p>
     </section>
 

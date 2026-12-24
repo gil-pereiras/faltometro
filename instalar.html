@@ -9,7 +9,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="css/app.css?v=13">
+  <link rel="stylesheet" href="css/app.css?v=14">
   <style>
     .doc { max-width: 680px; margin: 0 auto; padding: 24px 24px 48px; display: flex; flex-direction: column; gap: 22px; }
     .doc-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -111,6 +111,11 @@
 
   <div id="toast" role="status" aria-live="polite"></div>
 
+  <script type="module">
+    import { contar, vigiarInstalacao } from './js/contador.js?v=14';
+    contar('/instalar', 'Página Como instalar');
+    vigiarInstalacao();
+  </script>
   <script>
     (function () {
       var LINK = 'https://gil-pereiras.github.io/faltometro/instalar.html';

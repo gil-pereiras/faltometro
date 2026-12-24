@@ -1,7 +1,8 @@
-import * as R from './rules.js?v=13';
-import * as S from './store.js?v=13';
-import { ROSTOS, rostoSVG, avatarHTML, prepararFoto } from './avatars.js?v=13';
-import { esc, icone, toast, abrirSheet, confirmar, baixarArquivo } from './ui.js?v=13';
+import * as R from './rules.js?v=14';
+import * as S from './store.js?v=14';
+import { ROSTOS, rostoSVG, avatarHTML, prepararFoto } from './avatars.js?v=14';
+import { esc, icone, toast, abrirSheet, confirmar, baixarArquivo } from './ui.js?v=14';
+import { contarAbertura, vigiarInstalacao } from './contador.js?v=14';
 
 const app = document.getElementById('app');
 
@@ -1204,7 +1205,7 @@ function sheetSobre() {
        </section>
        <section>
          <h3>Privacidade</h3>
-         <p>Nenhum dado é enviado pela internet. <a href="politica.html">Leia a política de privacidade</a></p>
+         <p>Nada do que você cadastra é enviado pela internet. O app só conta aberturas e instalações, de forma anônima. <a href="politica.html">Leia a política de privacidade</a></p>
        </section>
        <section>
          <h3>Desenvolvimento</h3>
@@ -1258,6 +1259,8 @@ function sheetNovoSemestre() {
 // =====================================================================
 
 render();
+contarAbertura();
+vigiarInstalacao();
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
