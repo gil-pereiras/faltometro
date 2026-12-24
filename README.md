@@ -28,6 +28,12 @@ A versão aparece no ícone "?" do app (`VERSAO_APP` e `DATA_VERSAO` em `js/app.
 Ao publicar uma versão nova, aumente também o número interno dos arquivos: o `?v=` em `index.html`,
 nos `import` de `js/app.js` e em `sw.js` (junto com `VERSAO`), para os celulares baixarem os arquivos atualizados.
 
+## Instalação no celular (grátis)
+
+O app está publicado pelo GitHub Pages em https://gil-pereiras.github.io/faltometro/ e é atualizado a cada envio ao `main`.
+A página `instalar.html` explica como instalar no Android e no iPhone, com QR code (`icons/qr-instalar.svg` e `.png`)
+para cartazes e grupos de turma. O QR code abre https://gil-pereiras.github.io/faltometro/instalar.html.
+
 ## Privacidade
 
 A política de privacidade fica em `politica.html` (link no ícone "?" e no rodapé do login).

@@ -1,7 +1,7 @@
-import * as R from './rules.js?v=12';
-import * as S from './store.js?v=12';
-import { ROSTOS, rostoSVG, avatarHTML, prepararFoto } from './avatars.js?v=12';
-import { esc, icone, toast, abrirSheet, confirmar, baixarArquivo } from './ui.js?v=12';
+import * as R from './rules.js?v=13';
+import * as S from './store.js?v=13';
+import { ROSTOS, rostoSVG, avatarHTML, prepararFoto } from './avatars.js?v=13';
+import { esc, icone, toast, abrirSheet, confirmar, baixarArquivo } from './ui.js?v=13';
 
 const app = document.getElementById('app');
 
@@ -189,7 +189,7 @@ function telaLogin(modo) {
       <div class="acoes-fim" style="margin-top:-12px">
         ${!criar ? '<button type="button" class="link" data-esqueci>Esqueci minha senha</button>' : ''}
       </div>
-      <p class="rodape">Ferramenta criada por estudantes da Universidade Federal do Tocantins.<br>${S.persistente ? 'Seus dados ficam salvos somente neste aparelho. <a href="politica.html">Política de privacidade</a>' : '<b>Modo de teste:</b> este navegador não permite salvar, os dados somem ao recarregar.'}</p>
+      <p class="rodape">Ferramenta criada por estudantes da Universidade Federal do Tocantins.<br>${S.persistente ? 'Seus dados ficam salvos somente neste aparelho.<br><a href="instalar.html">Como instalar no celular</a> · <a href="politica.html">Política de privacidade</a>' : '<b>Modo de teste:</b> este navegador não permite salvar, os dados somem ao recarregar.'}</p>
     </section>`,
     montar(root) {
       const form = root.querySelector('form');
@@ -1197,6 +1197,10 @@ function sheetSobre() {
        <section>
          <h3>Suporte</h3>
          <p>Dúvidas, erros ou sugestões:<br><a href="${mailto}">${EMAIL_SUPORTE}</a></p>
+       </section>
+       <section>
+         <h3>Instalar no celular</h3>
+         <p>Grátis, no Android e no iPhone, com QR code para compartilhar. <a href="instalar.html">Ver como instalar</a></p>
        </section>
        <section>
          <h3>Privacidade</h3>

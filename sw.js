@@ -1,16 +1,18 @@
 // Service worker: guarda os arquivos do app para funcionar offline.
-const VERSAO = 'faltometro-v12';
+const VERSAO = 'faltometro-v13';
 const ARQUIVOS = [
   './',
   'index.html',
   'manifest.webmanifest',
-  'css/app.css?v=12',
-  'js/app.js?v=12',
-  'js/rules.js?v=12',
-  'js/store.js?v=12',
-  'js/avatars.js?v=12',
-  'js/ui.js?v=12',
+  'css/app.css?v=13',
+  'js/app.js?v=13',
+  'js/rules.js?v=13',
+  'js/store.js?v=13',
+  'js/avatars.js?v=13',
+  'js/ui.js?v=13',
   'politica.html',
+  'instalar.html',
+  'icons/qr-instalar.svg',
   'fonts/inter-latin.woff2',
   'fonts/space-grotesk-latin.woff2',
   'icons/icon.svg',
