@@ -251,3 +251,17 @@ textarea.input.area { height: auto; min-height: 72px; padding: 12px 14px; line-h
 .turnos-dia { display: grid; gap: 10px 12px; }
 .turnos-dia.varios { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .turnos-dia:empty { display: none; }
+
+/* Botão de ajuda "?" no canto superior direito de todas as telas */
+.tela { position: relative; }
+.btn-ajuda { position: absolute; top: 20px; right: 12px; z-index: 2; width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; display: flex; align-items: center; justify-content: center; }
+.btn-ajuda:hover { background: #EEF2F7; }
+.btn-ajuda + * { padding-right: 40px; }
+.lista-acoes { display: flex; flex: none; margin-right: -8px; }
+.sobre { display: flex; flex-direction: column; gap: 14px; }
+.sobre h3 { margin: 0 0 3px; font-size: 14px; }
+.sobre p { margin: 0; font-size: 13.5px; line-height: 1.5; color: #2D3748; }
+.sobre a { color: var(--primary); font-weight: 600; overflow-wrap: anywhere; }
+.sobre .copy { font-size: 12px; color: var(--muted); text-align: center; }
+.botoes.um { grid-template-columns: 1fr; }
+.selo-beta { display: inline-block; vertical-align: middle; margin-left: 6px; padding: 3px 8px; border-radius: 999px; background: #E8F1FB; color: var(--primary); font: 700 12px/1 Inter, sans-serif; letter-spacing: .04em; text-transform: uppercase; }

@@ -19,7 +19,18 @@ Abrir o `index.html` direto (file://) não ativa o modo offline.
 Envie a pasta para um repositório no GitHub e ative **GitHub Pages** (Settings › Pages › branch `main`, pasta `/`).
 Também funciona em Netlify ou Vercel arrastando a pasta. É preciso **https** para instalar o app e usar offline.
 
-Ao publicar uma versão nova, altere `VERSAO` em `sw.js` para os celulares baixarem os arquivos atualizados.
+## Versões
+
+- Versões 1 a 10: fase de **teste**.
+- A partir de 24/12/2026: fase **beta**, começando pela **beta 1**.
+
+A versão aparece no ícone "?" do app (`VERSAO_APP` e `DATA_VERSAO` em `js/app.js`).
+Ao publicar uma versão nova, aumente também o número interno dos arquivos: o `?v=` em `index.html`,
+nos `import` de `js/app.js` e em `sw.js` (junto com `VERSAO`), para os celulares baixarem os arquivos atualizados.
+
+## Suporte
+
+Gil Pereira · gilvan.pereira@uft.edu.br
 
 ## Regras de negócio (`js/rules.js`)
 

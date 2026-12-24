@@ -158,6 +158,28 @@ export function semestreAtual(u = usuarioAtual()) {
   return u && u.semestres.length ? u.semestres[u.semestres.length - 1] : null;
 }
 
+/** Corrige o ano/semestre e o período de um semestre. Se for o atual, o período do perfil acompanha. */
+export function editarSemestre(id, ano, periodo) {
+  return atualizar((u) => {
+    const s = u.semestres.find((x) => x.id === id);
+    if (!s) return;
+    if (u.semestres.some((x) => x.id !== id && x.ano === ano)) throw new Error(`Já existe o semestre ${ano}.`);
+    s.ano = ano;
+    s.periodo = periodo;
+    if (s === u.semestres[u.semestres.length - 1]) u.perfil.periodo = periodo;
+  });
+}
+
+/** Apaga um semestre com suas disciplinas e faltas. O único semestre não pode ser apagado. */
+export function excluirSemestre(id) {
+  return atualizar((u) => {
+    if (u.semestres.length < 2) throw new Error('É preciso manter pelo menos um semestre.');
+    const eraAtual = u.semestres[u.semestres.length - 1].id === id;
+    u.semestres = u.semestres.filter((x) => x.id !== id);
+    if (eraAtual) u.perfil.periodo = u.semestres[u.semestres.length - 1].periodo;
+  });
+}
+
 export function novoSemestre(ano, periodo) {
   return atualizar((u) => {
     u.perfil.periodo = periodo;

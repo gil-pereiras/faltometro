@@ -1,7 +1,7 @@
-import * as R from './rules.js?v=9';
-import * as S from './store.js?v=9';
-import { ROSTOS, rostoSVG, avatarHTML, prepararFoto } from './avatars.js?v=9';
-import { esc, icone, toast, abrirSheet, confirmar, baixarArquivo } from './ui.js?v=9';
+import * as R from './rules.js?v=11';
+import * as S from './store.js?v=11';
+import { ROSTOS, rostoSVG, avatarHTML, prepararFoto } from './avatars.js?v=11';
+import { esc, icone, toast, abrirSheet, confirmar, baixarArquivo } from './ui.js?v=11';
 
 const app = document.getElementById('app');
 
@@ -29,8 +29,13 @@ const ROTAS = {
 };
 const ETAPAS = ['perfil', 'avatar', 'disciplinas'];
 const CURSO_PADRAO = 'Engenharia Ambiental';
-// Número da versão, mostrado na tela de login. Ao mudar, troque também o ?v= em index.html, nos imports acima e em sw.js.
-const VERSAO_APP = 9;
+// Versão mostrada ao usuário (janela "?"). As versões 1 a 10 foram de teste; a partir daqui, beta.
+const VERSAO_APP = 'beta 1';
+// Número interno dos arquivos: a cada publicação, aumente e troque também o ?v= em index.html, nos imports acima e em sw.js.
+const DATA_VERSAO = '24/12/2026';
+const ANO_CRIACAO = 2026;
+const DESENVOLVEDOR = 'Gil Pereira';
+const EMAIL_SUPORTE = 'gilvan.pereira@uft.edu.br';
 let reordenando = false; // modo "Reordenar" da lista de disciplinas
 
 export function ir(caminho) {
@@ -70,6 +75,11 @@ function render() {
   if (!rota.endsWith('/disciplinas')) reordenando = false;
   const tela = ROTAS[rota]();
   app.innerHTML = tela.html;
+  const corpo = app.querySelector('.tela');
+  if (corpo) {
+    corpo.insertAdjacentHTML('afterbegin', `<button type="button" class="btn-ajuda" aria-label="Ajuda e informações do app">${icone.ajuda()}</button>`);
+    corpo.querySelector('.btn-ajuda').addEventListener('click', sheetSobre);
+  }
   document.title = tela.titulo ? `${tela.titulo} · Faltômetro` : 'Faltômetro';
   tela.montar && tela.montar(app);
   window.scrollTo(0, 0);
@@ -136,7 +146,7 @@ function telaLogin(modo) {
       <div class="marca">
         <div class="marca-icone">${icone.medidor()}</div>
         <div>
-          <h1>Faltômetro</h1>
+          <h1>Faltômetro <span class="selo-beta">beta</span></h1>
           <p class="sub">Registre suas faltas e passe de semestre sem susto.</p>
         </div>
       </div>
@@ -179,7 +189,7 @@ function telaLogin(modo) {
       <div class="acoes-fim" style="margin-top:-12px">
         ${!criar ? '<button type="button" class="link" data-esqueci>Esqueci minha senha</button>' : ''}
       </div>
-      <p class="rodape">Ferramenta criada por estudantes da Universidade Federal do Tocantins · versão ${VERSAO_APP}.<br>${S.persistente ? 'Seus dados ficam salvos somente neste aparelho.' : '<b>Modo de teste:</b> este navegador não permite salvar, os dados somem ao recarregar.'}</p>
+      <p class="rodape">Ferramenta criada por estudantes da Universidade Federal do Tocantins.<br>${S.persistente ? 'Seus dados ficam salvos somente neste aparelho.' : '<b>Modo de teste:</b> este navegador não permite salvar, os dados somem ao recarregar.'}</p>
     </section>`,
     montar(root) {
       const form = root.querySelector('form');
@@ -998,8 +1008,12 @@ function telaPerfil() {
   const resumoSemestre = (s) => {
     const reprov = s.disciplinas.filter((d) => R.resumo(d).nivel === 3).length;
     const faltas = s.disciplinas.reduce((t, d) => t + d.faltas.length, 0);
-    return `${s.disciplinas.length} disciplinas · ${faltas} faltas${reprov ? ` · ${reprov} reprovação por falta` : ''}`;
+    const nd = s.disciplinas.length;
+    return `${nd} ${nd === 1 ? 'disciplina' : 'disciplinas'} · ${faltas} ${faltas === 1 ? 'falta' : 'faltas'}${reprov ? ` · ${reprov} reprovação por falta` : ''}`;
   };
+  const unico = u.semestres.length < 2;
+  const acoesSemestre = (s) =>
+    `<div class="lista-acoes"><button type="button" class="icone-btn" data-editar-sem="${s.id}" aria-label="Editar semestre ${esc(s.ano)}">${icone.editar()}</button>${unico ? '' : `<button type="button" class="icone-btn" data-excluir-sem="${s.id}" aria-label="Excluir semestre ${esc(s.ano)}">${icone.lixo()}</button>`}</div>`;
 
   return {
     titulo: 'Perfil',
@@ -1027,8 +1041,8 @@ function telaPerfil() {
       <div class="secao">
         <h2>Semestre</h2>
         <div class="lista">
-          <div class="lista-item"><div>Atual: <b>${esc(sem.ano)}</b><small>${esc(resumoSemestre(sem))}</small></div></div>
-          ${anteriores.map((s) => `<div class="lista-item"><div>${esc(s.ano)} · ${esc(s.periodo)} período<small>${esc(resumoSemestre(s))}</small></div></div>`).join('')}
+          <div class="lista-item"><div>Atual: <b>${esc(sem.ano)}</b> · ${esc(sem.periodo)} período<small>${esc(resumoSemestre(sem))}</small></div>${acoesSemestre(sem)}</div>
+          ${anteriores.map((s) => `<div class="lista-item"><div>${esc(s.ano)} · ${esc(s.periodo)} período<small>${esc(resumoSemestre(s))}</small></div>${acoesSemestre(s)}</div>`).join('')}
         </div>
         <button type="button" class="btn claro" style="height:46px;font-size:14.5px" data-novo-semestre>Iniciar novo semestre</button>
       </div>
@@ -1093,8 +1107,111 @@ function telaPerfil() {
       });
 
       root.querySelector('[data-novo-semestre]').addEventListener('click', () => sheetNovoSemestre());
+
+      root.querySelectorAll('[data-editar-sem]').forEach((b) => b.addEventListener('click', () => sheetEditarSemestre(b.dataset.editarSem)));
+
+      root.querySelectorAll('[data-excluir-sem]').forEach((b) =>
+        b.addEventListener('click', async () => {
+          const lista = S.usuarioAtual().semestres;
+          const i = lista.findIndex((x) => x.id === b.dataset.excluirSem);
+          const s = lista[i];
+          const nd = s.disciplinas.length;
+          const nf = s.disciplinas.reduce((t, d) => t + d.faltas.length, 0);
+          const eraAtual = i === lista.length - 1;
+          const perde = nd ? `${nd} ${nd === 1 ? 'disciplina' : 'disciplinas'} e ${nf} ${nf === 1 ? 'falta' : 'faltas'} serão apagadas deste aparelho.` : 'O semestre não tem disciplinas cadastradas.';
+          const volta = eraAtual ? ` O semestre ${lista[i - 1].ano} volta a ser o atual.` : '';
+          const ok = await confirmar({
+            titulo: `Excluir o semestre ${s.ano}?`,
+            texto: `${esc(perde + volta)} Essa ação não pode ser desfeita.${nd ? ' Para guardar uma cópia, use <b>Exportar</b> antes.' : ''}`,
+            ok: 'Excluir',
+            perigo: true,
+          });
+          if (!ok) return;
+          S.excluirSemestre(s.id);
+          toast(eraAtual ? `Semestre ${s.ano} excluído. O atual agora é ${lista[i - 1].ano}.` : `Semestre ${s.ano} excluído.`);
+          render();
+        }),
+      );
     },
   };
+}
+
+function sheetEditarSemestre(id) {
+  const u = S.usuarioAtual();
+  const s = u.semestres.find((x) => x.id === id);
+  if (!s) return;
+  // Só datas entre o semestre anterior e o seguinte, para a lista continuar em ordem.
+  const i = u.semestres.indexOf(s);
+  const antes = i > 0 ? u.semestres[i - 1].ano : '';
+  const depois = i < u.semestres.length - 1 ? u.semestres[i + 1].ano : '9999';
+  const anos = [...new Set([...R.opcoesAnoSemestre(), s.ano])].filter((a) => a === s.ano || (a > antes && a < depois)).sort();
+  const periodos = Array.from({ length: 12 }, (_, i) => `${i + 1}º`);
+  const atual = s === u.semestres[u.semestres.length - 1];
+
+  abrirSheet(
+    `<h2 id="es-t" class="h1" style="font-size:20px">Editar semestre</h2>
+     <p class="sub" style="margin:0">Corrija o semestre ou o período. As disciplinas e faltas continuam as mesmas.</p>
+     <div class="grid2">
+       <div class="campo"><label for="es-ano">Semestre</label><select class="input" id="es-ano">${opcoesSelect(anos, s.ano)}</select></div>
+       <div class="campo"><label for="es-per">Período</label><select class="input" id="es-per">${periodos.map((x) => `<option value="${x}" ${x === s.periodo ? 'selected' : ''}>${x} período</option>`).join('')}</select></div>
+     </div>
+     ${atual ? '' : '<p class="ajuda" style="margin:0">A lista mostra só os semestres entre o anterior e o seguinte.</p>'}
+     <div class="botoes">
+       <button type="button" class="btn claro" data-fechar>Cancelar</button>
+       <button type="button" class="btn" data-ok>Salvar</button>
+     </div>`,
+    (dlg, fechar) => {
+      dlg.querySelector('[data-ok]').addEventListener('click', () => {
+        try {
+          S.editarSemestre(id, dlg.querySelector('#es-ano').value, dlg.querySelector('#es-per').value);
+        } catch (err) {
+          return toast(err.message);
+        }
+        fechar();
+        toast('Semestre atualizado.');
+        render();
+      });
+    },
+    { rotulo: 'es-t' },
+  );
+}
+
+function sheetSobre() {
+  const assunto = `Faltômetro – suporte (versão ${VERSAO_APP})`;
+  const corpo = `Olá, Gil.\n\nEscreva aqui sua dúvida ou o problema encontrado:\n\n\n\n—\nFaltômetro versão ${VERSAO_APP} (${DATA_VERSAO})`;
+  const mailto = `mailto:${EMAIL_SUPORTE}?subject=${encodeURIComponent(assunto)}&body=${encodeURIComponent(corpo)}`;
+  abrirSheet(
+    `<div class="sheet-titulo">
+       <span class="ico" style="background:var(--primary)">${icone.medidor(24)}</span>
+       <div><h2 id="sb-t">Faltômetro</h2><p>Versão ${VERSAO_APP} · ${DATA_VERSAO}</p></div>
+     </div>
+     <div class="sobre">
+       <section>
+         <h3>Como as faltas são contadas</h3>
+         <p>O limite é de 25% da carga horária (cada crédito vale 15h). Cada falta registrada conta um dia de aula. Se a disciplina tem mais de um dia na semana, o app divide os créditos pelos dias e usa o dia mais pesado.</p>
+       </section>
+       <section>
+         <h3>Seus dados</h3>
+         <p>Ficam salvos somente neste aparelho. Para não perder nada, use <b>Exportar</b> na tela Perfil e guarde o arquivo.</p>
+       </section>
+       <section>
+         <h3>Suporte</h3>
+         <p>Dúvidas, erros ou sugestões:<br><a href="${mailto}">${EMAIL_SUPORTE}</a></p>
+       </section>
+       <section>
+         <h3>Desenvolvimento</h3>
+         <p>Desenvolvido por ${esc(DESENVOLVEDOR)}. Criado em ${ANO_CRIACAO}.</p>
+       </section>
+       <div class="dica">${icone.info()}<span>Ferramenta independente, não é um sistema oficial da UFT. Em caso de dúvida, vale o registro do professor.</span></div>
+       <p class="copy">© ${ANO_CRIACAO} ${esc(DESENVOLVEDOR)}. Todos os direitos reservados.</p>
+     </div>
+     <div class="botoes um">
+       <a class="btn" href="${mailto}" style="text-decoration:none">Falar com o suporte</a>
+       <button type="button" class="btn claro" data-fechar>Fechar</button>
+     </div>`,
+    null,
+    { rotulo: 'sb-t' },
+  );
 }
 
 function sheetNovoSemestre() {
