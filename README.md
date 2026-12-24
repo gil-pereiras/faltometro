@@ -34,6 +34,11 @@ O app está publicado pelo GitHub Pages em https://gil-pereiras.github.io/faltom
 A página `instalar.html` explica como instalar no Android e no iPhone, com QR code (`icons/qr-instalar.svg` e `.png`)
 para cartazes e grupos de turma. O QR code abre https://gil-pereiras.github.io/faltometro/instalar.html.
 
+## Divulgação
+
+A pasta `divulgacao/` tem o cartaz em A4 (`faltometro-cartaz-A4.pdf`, para imprimir) e em imagem (`faltometro-cartaz.png`).
+O arquivo `cartaz.html` é a fonte editável: depois de alterá-lo, gere o PDF e o PNG de novo pelo navegador (imprimir em A4, sem margens).
+
 ## Privacidade
 
 A política de privacidade fica em `politica.html` (link no ícone "?" e no rodapé do login).

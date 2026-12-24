@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Cartaz · Faltômetro</title>
+<style>
+  @font-face { font-family: 'Inter'; font-weight: 400 700; src: url('../fonts/inter-latin.woff2') format('woff2'); }
+  @font-face { font-family: 'Space Grotesk'; font-weight: 600 700; src: url('../fonts/space-grotesk-latin.woff2') format('woff2'); }
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { font-family: Inter, sans-serif; color: #0F1B2D; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .folha { width: 210mm; height: 297mm; position: relative; overflow: hidden; background: #F5F7FA; display: flex; flex-direction: column; }
+  .topo { background: #0B5CAD; color: #fff; padding: 14mm 16mm 24mm; position: relative; }
+  .topo::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 14mm; background: #F5F7FA; border-radius: 14mm 14mm 0 0; }
+  .marca { display: flex; align-items: center; gap: 5mm; }
+  .marca .ico { width: 18mm; height: 18mm; border-radius: 5mm; background: #fff; display: flex; align-items: center; justify-content: center; }
+  .marca b { font: 700 13mm/1 'Space Grotesk', sans-serif; letter-spacing: -0.02em; }
+  .marca .beta { font: 700 3.6mm/1 Inter, sans-serif; letter-spacing: .08em; background: rgba(255,255,255,.18); padding: 1.6mm 3mm; border-radius: 99mm; margin-left: 1mm; }
+  h1 { font: 700 14mm/1.05 'Space Grotesk', sans-serif; letter-spacing: -0.025em; margin: 9mm 0 0; }
+  .sub { font-size: 5.6mm; line-height: 1.4; margin: 5mm 0 0; color: #DCEAFB; max-width: 160mm; }
+  .meio { flex: 1 1 auto; padding: 0 16mm; display: grid; grid-template-columns: 1fr 76mm; gap: 10mm; align-items: start; margin-top: -8mm; position: relative; z-index: 1; }
+  .card { background: #fff; border: 0.4mm solid #DCE2EA; border-radius: 6mm; padding: 6mm; box-shadow: 0 1.5mm 5mm rgba(15,27,45,.08); }
+  .linha { background: #1D4ED814; border-radius: 4mm; padding: 4.5mm; display: grid; grid-template-columns: 1fr 34mm; gap: 4mm; }
+  .linha + .linha { margin-top: 3mm; }
+  .nome { font-weight: 700; font-size: 4.4mm; display: flex; align-items: center; gap: 2mm; }
+  .nome i { width: 2.6mm; height: 2.6mm; border-radius: 50%; display: inline-block; }
+  .info { font-size: 3.3mm; color: #4A5568; margin-top: 1mm; }
+  .btnf { margin-top: 3mm; display: inline-block; color: #fff; font-weight: 700; font-size: 3.6mm; padding: 2mm 4mm; border-radius: 2.5mm; }
+  .num { font: 700 7.5mm/1 Inter, sans-serif; } .num small { font-size: 3.4mm; font-weight: 500; color: #4A5568; }
+  .barra { height: 2mm; background: #fff; border-radius: 1mm; margin: 2.4mm 0 1.6mm; overflow: hidden; } .barra i { display: block; height: 100%; border-radius: 1mm; }
+  .st { font-size: 3.2mm; font-weight: 700; }
+  .vantagens { list-style: none; padding: 0; margin: 7mm 0 0; display: flex; flex-direction: column; gap: 3.6mm; }
+  .vantagens li { display: grid; grid-template-columns: 9mm 1fr; gap: 3.5mm; align-items: center; font-size: 4.6mm; line-height: 1.35; }
+  .vantagens .bola { width: 9mm; height: 9mm; border-radius: 50%; background: #E8F1FB; display: flex; align-items: center; justify-content: center; }
+  .qrbox { background: #fff; border: 0.4mm solid #DCE2EA; border-radius: 6mm; padding: 6mm; text-align: center; box-shadow: 0 1.5mm 5mm rgba(15,27,45,.08); }
+  .qrbox img { width: 62mm; height: 62mm; display: block; margin: 0 auto; }
+  .qrbox .t { font: 700 5.4mm/1.15 'Space Grotesk', sans-serif; margin: 0 0 4mm; }
+  .passos { list-style: none; padding: 0; margin: 5mm 0 0; text-align: left; counter-reset: p; display: flex; flex-direction: column; gap: 2.6mm; }
+  .passos li { counter-increment: p; display: grid; grid-template-columns: 6.5mm 1fr; gap: 2.5mm; font-size: 3.6mm; line-height: 1.3; align-items: center; }
+  .passos li::before { content: counter(p); width: 6.5mm; height: 6.5mm; border-radius: 50%; background: #0B5CAD; color: #fff; font: 700 3.4mm/6.5mm Inter, sans-serif; text-align: center; }
+  .gratis { margin-top: 5mm; background: #E7F6EC; color: #14532D; border-radius: 3mm; padding: 2.6mm; font-weight: 700; font-size: 3.6mm; }
+  .rodape { padding: 8mm 16mm 10mm; }
+  .url { background: #0F1B2D; color: #fff; border-radius: 5mm; padding: 5mm 7mm; display: flex; justify-content: space-between; align-items: center; gap: 6mm; }
+  .url span { font-size: 3.8mm; color: #AFC0D6; }
+  .url b { font: 700 5.6mm/1.1 Inter, sans-serif; letter-spacing: -0.01em; }
+  .legal { margin: 4mm 0 0; font-size: 3mm; color: #5B6576; text-align: center; line-height: 1.45; }
+</style>
+</head>
+<body>
+<div class="folha">
+  <div class="topo">
+    <div class="marca">
+      <span class="ico"><svg width="13mm" height="13mm" viewBox="0 0 24 24" fill="none" stroke="#0B5CAD" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 17a8.5 8.5 0 1 1 17 0"/><path d="M12 17l4.5-5.5"/><circle cx="12" cy="17" r="1.6"/><path d="M6.5 11.5l1 1M12 8.5V10M17.5 11.5l-1 1"/></svg></span>
+      <b>Faltômetro</b><span class="beta">BETA</span>
+    </div>
+    <h1>Quantas faltas<br>você ainda pode ter?</h1>
+    <p class="sub">Registre suas faltas por disciplina e saiba na hora quando está chegando perto do limite de 25%.</p>
+  </div>
+
+  <div class="meio">
+    <div>
+      <div class="card" aria-hidden="true">
+        <div class="linha" style="background:#15803D14">
+          <div><div class="nome"><i style="background:#15803D"></i>Química Geral</div><div class="info">3 créditos · Ter e Qui</div><span class="btnf" style="background:#15803D">+ Falta</span></div>
+          <div><div class="num">2 <small>/ 6 faltas</small></div><div class="barra"><i style="width:33%;background:#15803D"></i></div><div class="st" style="color:#15803D">33% · tranquilo</div></div>
+        </div>
+        <div class="linha" style="background:#C2410C14">
+          <div><div class="nome"><i style="background:#C2410C"></i>Geologia</div><div class="info">4 créditos · Seg</div><span class="btnf" style="background:#C2410C">+ Falta</span></div>
+          <div><div class="num">3 <small>/ 4 faltas</small></div><div class="barra"><i style="width:75%;background:#C2410C"></i></div><div class="st" style="color:#B91C1C">75% · resta 1 falta</div></div>
+        </div>
+      </div>
+      <ul class="vantagens">
+        <li><span class="bola"><svg width="5mm" height="5mm" viewBox="0 0 24 24" fill="none" stroke="#0B5CAD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></span><span>Um toque registra a falta do dia</span></li>
+        <li><span class="bola"><svg width="5mm" height="5mm" viewBox="0 0 24 24" fill="none" stroke="#0B5CAD" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/></svg></span><span>Avisa antes de você passar do limite</span></li>
+        <li><span class="bola"><svg width="5mm" height="5mm" viewBox="0 0 24 24" fill="none" stroke="#0B5CAD" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M11 18h2"/></svg></span><span>Funciona sem internet</span></li>
+        <li><span class="bola"><svg width="5mm" height="5mm" viewBox="0 0 24 24" fill="none" stroke="#0B5CAD" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><span>Seus dados ficam só no seu celular</span></li>
+      </ul>
+    </div>
+
+    <div class="qrbox">
+      <p class="t">Aponte a câmera<br>e instale grátis</p>
+      <img src="../icons/qr-instalar.svg" alt="QR code para instalar o Faltômetro">
+      <ol class="passos">
+        <li>Abra a câmera do celular</li>
+        <li>Toque no link que aparecer</li>
+        <li>Siga o passo a passo para instalar</li>
+      </ol>
+      <div class="gratis">Android e iPhone · grátis</div>
+    </div>
+  </div>
+
+  <div class="rodape">
+    <div class="url"><span>Ou digite no navegador</span><b>gil-pereiras.github.io/faltometro</b></div>
+    <p class="legal">Ferramenta independente, desenvolvida por Gil Pereira. Não é um sistema oficial da UFT; em caso de dúvida, vale o registro do professor.<br>Suporte: gilvan.pereira@uft.edu.br · © 2026 Gil Pereira</p>
+  </div>
+</div>
+</body>
+</html>
